@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>古村落·大数据风控与智慧决策平台 | 全流程实操版</title>
+    <!-- 字体与图标库 -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f0f4f9;
+            color: #0a2a3b;
+            font-size: 16px;
+            line-height: 1.5;
+            padding: 20px 28px;
+        }
+        h1 { font-size: 1.9rem; font-weight: 700; letter-spacing: -0.3px; }
+        h2 { font-size: 1.5rem; margin: 0.75rem 0 1rem; font-weight: 600; border-left: 5px solid #2c7da0; padding-left: 16px; }
+        h3 { font-size: 1.25rem; margin: 0.75rem 0 0.5rem; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+        .card {
+            background: white;
+            border-radius: 32px;
+            padding: 1.4rem 1.8rem;
+            margin-bottom: 28px;
+            box-shadow: 0 8px 22px rgba(0, 0, 0, 0.04);
+            border: 1px solid #e2edf2;
+            transition: all 0.2s;
+        }
+        .grid-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+        .full-width { grid-column: span 2; }
+        .form-row { margin-bottom: 18px; display: flex; flex-direction: column; gap: 6px; }
+        label { font-weight: 600; font-size: 0.9rem; color: #1f5e7e; }
+        input, select, textarea {
+            padding: 12px 16px;
+            border-radius: 24px;
+            border: 1px solid #cbdde6;
+            font-size: 0.95rem;
+            font-family: inherit;
+            background: #ffffff;
+            transition: 0.2s;
+        }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: #2c7da0; box-shadow: 0 0 0 2px rgba(44,125,160,0.2); }
+        button {
+            background: #2c7da0;
+            border: none;
+            color: white;
+            font-weight: 600;
+            padding: 10px 26px;
+            border-radius: 40px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: 0.2s;
+            margin-right: 12px;
+            margin-top: 6px;
+        }
+        button.secondary { background: #5f6c7a; }
+        button.outline { background: transparent; border: 1px solid #2c7da0; color: #2c7da0; }
+        .badge { display: inline-block; background: #eef2ff; padding: 4px 12px; border-radius: 40px; font-size: 0.75rem; font-weight: 600; margin-right: 6px; }
+        .toast-msg { position: fixed; bottom: 24px; right: 24px; background: #0f2b3d; color: white; padding: 12px 28px; border-radius: 60px; z-index: 2100; font-weight: 500; box-shadow: 0 6px 16px rgba(0,0,0,0.15); font-size: 0.9rem; }
+        .status-dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+        .green { background: #2b9348; }
+        .yellow { background: #e9c46a; }
+        .red { background: #e76f51; }
+        .flex-between { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+        .role-tabs { display: flex; gap: 12px; margin-bottom: 20px; background: white; padding: 8px 24px; border-radius: 60px; width: fit-content; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+        .role-btn { padding: 6px 20px; border-radius: 40px; cursor: pointer; font-weight: 600; background: #eef2f5; color: #1f5e7e; }
+        .role-btn.active { background: #2c7da0; color: white; }
+        hr { margin: 24px 0; border-color: #e2edf2; }
+        .alert-card { background: #fff9ef; border-left: 6px solid #e76f51; padding: 16px 20px; border-radius: 24px; margin-top: 16px; }
+        @media (max-width: 900px) { .grid-2col { grid-template-columns: 1fr; } .full-width { grid-column: span 1; } body { padding: 16px; } }
+        .small-text { font-size: 0.8rem; color: #5f7d95; margin-top: 6px; }
+        .icon-text { margin-right: 6px; }
+        .param-note {
+            font-size: 0.75rem;
+            color: #5f7d95;
+            background: #f8fafc;
+            padding: 4px 10px;
+            border-radius: 16px;
+            margin-top: 4px;
+            display: inline-block;
+            width: fit-content;
+        }
+    </style>
+</head>
+<body>
+<div id="app">
+    <!-- 顶部角色栏 -->
+    <div class="flex-between" style="margin-bottom: 20px;">
+        <div>
+            <h1><i class="fas fa-mountain-city" style="color:#2c7da0;"></i> 古村落 · 大数据风控与智慧决策平台</h1>
+            <div style="font-size:0.85rem; color:#4b6b82;">双算法融合 | 全流程实操 | 精准监管</div>
+        </div>
+        <div class="role-tabs">
+            <div class="role-btn" :class="{active: currentRole === 'operator'}" @click="currentRole='operator'">运营方</div>
+            <div class="role-btn" :class="{active: currentRole === 'risk'}" @click="currentRole='risk'">风控人员</div>
+            <div class="role-btn" :class="{active: currentRole === 'supervisor'}" @click="currentRole='supervisor'">监管方</div>
+        </div>
+    </div>
+
+    <!-- 一、风险因子管理与模型辅助 -->
+    <div class="card">
+        <h2><i class="fas fa-chart-line"></i> 一、风险因子管理</h2>
+        <div class="grid-2col">
+            <div>
+                <h3>📌 新增风险因子（自主梳理）</h3>
+                <div class="form-row"><label>因子名称 (5-20字)</label><input v-model="newFactor.name" placeholder="例：光伏设备老化风险"></div>
+                <div class="form-row"><label>因子分类</label><select v-model="newFactor.category"><option>资金类</option><option>经营类</option><option>环境类</option><option>合规类</option><option>设施类</option><option>材料类</option></select></div>
+                <div class="form-row"><label>因子说明 (量化判定标准)</label><textarea v-model="newFactor.desc" rows="2" placeholder="例：光伏板使用年限超过5年或月故障率超过3次"></textarea></div>
+                <div class="form-row"><label>风险阈值 (指标+数值)</label><input v-model="newFactor.threshold" placeholder="使用年限≥5年 或 故障率≥3次"></div>
+                <div class="form-row"><label>关联指标</label><select v-model="newFactor.indicator"><option>光伏设备使用年限</option><option>设备故障次数</option><option>资金流水</option><option>水质指数</option></select></div>
+                <div class="form-row"><label>风险等级</label><select v-model="newFactor.level"><option>低风险</option><option>中风险</option><option>高风险</option><option>极高风险</option></select></div>
+                <button @click="submitRiskFactor">提交审核</button>
+                <div class="small-text">✅ 已提交因子数：{{ myFactors.length }} 条</div>
+            </div>
+            <div>
+                <h3>✏️ 补充原有因子细节</h3>
+                <div class="form-row"><label>选择原有因子</label><select v-model="editFactorId"><option v-for="f in existingFactors" :value="f.id">{{ f.name }}</option></select></div>
+                <div class="form-row"><label>补充判定细则</label><textarea v-model="supplementRule" placeholder="例：单日支出超过5万元且无审批手续视为异常"></textarea></div>
+                <div class="form-row"><label>新增关联数据来源</label><select v-model="newDataSource"><option>资金流水数据</option><option>审批记录数据</option><option>环境监测数据</option><option>设备运行数据</option></select></div>
+                <button @click="submitFactorEdit">保存修改 (提交审核)</button>
+            </div>
+        </div>
+        <hr>
+        <h3>🧠 模型参数辅助调整 (XGBoost / LSTM)</h3>
+        <div class="grid-2col">
+            <div>
+                <div class="form-row">
+                    <label>XGBoost 学习率 (0.01-0.3)</label>
+                    <input v-model="xgParams.lr">
+                    <div class="param-note">取值0.1 | 平衡收敛速度与泛化能力，适配古村落中小样本数据，避免过拟合</div>
+                </div>
+                <div class="form-row">
+                    <label>树的数量</label>
+                    <input v-model="xgParams.trees">
+                    <div class="param-note">取值500 | 兼顾模型学习能力与训练效率，覆盖风险特征且不超时</div>
+                </div>
+                <div class="form-row">
+                    <label>最大树深度</label>
+                    <input v-model="xgParams.depth">
+                    <div class="param-note">取值6 | 控制模型复杂度，既捕捉风险组合逻辑，又防止过拟合、保证可解释性</div>
+                </div>
+                <div class="form-row">
+                    <label>调整说明</label>
+                    <input v-model="xgParams.reason">
+                    <div class="param-note">降低过拟合，提升泛化能力</div>
+                </div>
+            </div>
+            <div>
+                <div class="form-row">
+                    <label>LSTM 隐藏层单元数</label>
+                    <input v-model="lstmParams.units">
+                    <div class="param-note">取值128 | 平衡时序特征提取能力与算力，捕捉资金/设备数据的长短期趋势</div>
+                </div>
+                <div class="form-row">
+                    <label>迭代次数</label>
+                    <input v-model="lstmParams.epochs">
+                    <div class="param-note">取值100 | 保证模型充分收敛，同时避免过拟合、适配学生端快速训练</div>
+                </div>
+                <div class="form-row">
+                    <label>dropout值</label>
+                    <input v-model="lstmParams.dropout">
+                    <div class="param-note">取值0.2 | 行业通用正则化值，过滤数据噪声，提升泛化能力</div>
+                </div>
+                <div class="form-row">
+                    <label>调整说明</label>
+                    <input v-model="lstmParams.reason">
+                    <div class="param-note">增强时序趋势捕捉</div>
+                </div>
+            </div>
+        </div>
+        <button @click="submitModelParams">提交参数调整 (等待模型训练)</button>
+
+        <h3 style="margin-top:28px">⚠️ 风险预警验证与误报修正</h3>
+        <div v-for="alert in pendingAlerts" :key="alert.id" class="alert-card">
+            <div><strong>{{ alert.name }}</strong> 等级:{{ alert.level }} | 时间:{{ alert.time }}</div>
+            <div class="form-row"><label>验证结论</label><select v-model="alert.validation"><option>真预警</option><option>误报</option></select></div>
+            <div class="form-row"><label>验证依据 (结合实时/历史数据)</label><input v-model="alert.evidence" placeholder="例：当日支出8万元且无审批，符合异常标准"></div>
+            <div v-if="alert.validation=='误报'" class="form-row"><label>误报原因 & 修正建议</label><input v-model="alert.mistakeReason"></div>
+            <button @click="submitAlertVerify(alert)">提交验证结果</button>
+        </div>
+    </div>
+
+    <!-- 二、实时风险监控 + 巡检 / 数据补录 / 告警分级 -->
+    <div class="card">
+        <h2><i class="fas fa-tachometer-alt"></i> 二、实时风险监控 & 巡检补录</h2>
+        <div class="grid-2col">
+            <div>
+                <h3>📋 常态化巡检记录</h3>
+                <div class="form-row"><label>巡检时间</label><input type="datetime-local" v-model="patrol.time"></div>
+                <div class="form-row"><label>巡检模块 (可多选)</label><select multiple v-model="patrol.modules"><option>资金监控</option><option>环境监控</option><option>客流监控</option><option>设备监控</option><option>古建监控</option></select></div>
+                <div class="form-row"><label>异常详情 (若异常填写)</label><textarea v-model="patrol.abnormalDetail" placeholder="例：PM2.5=120μg/m³，超阈值"></textarea></div>
+                <div class="form-row"><label>巡检总结</label><input v-model="patrol.summary" placeholder="共检查5个模块，1个异常已上报"></div>
+                <button @click="submitPatrol">提交巡检记录</button>
+            </div>
+            <div>
+                <h3>🔄 监控数据补录 / 修正</h3>
+                <div class="form-row"><label>数据类型</label><select v-model="correction.type"><option>资金</option><option>环境</option><option>客流</option><option>设备</option></select></div>
+                <div class="form-row"><label>缺失/错误字段</label><input v-model="correction.field" placeholder="例：土壤湿度"></div>
+                <div class="form-row"><label>补录后正确数据</label><input v-model="correction.value" placeholder="68.20"></div>
+                <div class="form-row"><label>补录原因</label><input v-model="correction.reason" placeholder="数据采集延迟/设备故障"></div>
+                <button @click="submitDataCorrection">提交补录/修正</button>
+            </div>
+        </div>
+        <h3>🔔 告警信息核实 & 分级上报</h3>
+        <div v-for="warn in realAlerts" :key="warn.id" class="alert-card">
+            <div><strong>{{ warn.name }}</strong> 等级:{{ warn.level }} | 指标:{{ warn.metric }} = {{ warn.value }}</div>
+            <div class="form-row"><label>多维度核实 (数据/现场/原因)</label><input v-model="warn.verifyDetail" placeholder="现场核实情况，初步原因分析"></div>
+            <div class="form-row"><label>核实结论</label><select v-model="warn.conclusion"><option>真告警</option><option>误报</option></select></div>
+            <div v-if="warn.conclusion=='真告警'">
+                <div class="form-row"><label>分级上报接收人 (按等级分配)</label><select v-model="warn.receiver"><option>合作社运营人员</option><option>风控管理员+运营人员</option><option>风控管理员+监管方+负责人</option></select></div>
+                <div class="form-row"><label>上报备注</label><input v-model="warn.remark" placeholder="高风险告警，需立即处置"></div>
+            </div>
+            <button @click="submitAlertReport(warn)">{{ warn.conclusion=='真告警'?'提交上报并推送':'关闭告警(误报反馈模型)' }}</button>
+        </div>
+    </div>
+
+    <!-- 三、异常处理全流程：认领排查、应急预案、处置复盘 -->
+    <div class="card">
+        <h2><i class="fas fa-exclamation-triangle"></i> 三、异常处理与应急预案闭环</h2>
+        <div class="grid-2col">
+            <div>
+                <h3>✅ 告警认领 & 排查方案制定</h3>
+                <div class="form-row"><label>选择待处理告警</label><select v-model="selectedAlarmForPlan"><option v-for="a in activeAlarms" :value="a.id">{{ a.name }}</option></select></div>
+                <div class="form-row"><label>排查目标</label><input v-model="investPlan.target" placeholder="明确污染源头，评估影响范围"></div>
+                <div class="form-row"><label>排查步骤 (步骤/负责人/时限)</label><textarea v-model="investPlan.steps" rows="2" placeholder="1.现场检查设备，张三，11:00；2.排查周边污染源，李四，13:00"></textarea></div>
+                <div class="form-row"><label>排查工具/协助人员</label><input v-model="investPlan.tools" placeholder="水质检测笔、相机、协助人王五"></div>
+                <button @click="submitInvestPlan">提交方案并认领</button>
+                <h3 style="margin-top:20px">📝 排查结果记录</h3>
+                <div class="form-row"><label>排查过程详情</label><textarea v-model="investResult.detail" placeholder="按步骤记录执行情况、照片佐证描述"></textarea></div>
+                <div class="form-row"><label>排查结论/异常原因</label><input v-model="investResult.conclusion" placeholder="水质超标因农田灌溉废水排放"></div>
+                <button @click="submitInvestResult">提交排查记录</button>
+            </div>
+            <div>
+                <h3>📖 编制简易应急预案 (古村落专属)</h3>
+                <div class="form-row"><label>预案名称</label><input v-model="newPlan.name" placeholder="水质超标应急处置预案"></div>
+                <div class="form-row"><label>适用场景</label><textarea v-model="newPlan.scene" placeholder="水质指数超过80且连续24小时"></textarea></div>
+                <div class="form-row"><label>处置步骤 (≥5步)</label><textarea v-model="newPlan.steps" rows="3" placeholder="1.启动净化设备 2.关闭排放口 3.抽排超标水体..."></textarea></div>
+                <div class="form-row"><label>处置资源需求</label><input v-model="newPlan.resources" placeholder="净化设备、抽水泵、防护用品"></div>
+                <button @click="submitEmergencyPlan">提交审核 (纳入预案库)</button>
+                <h3>📌 处置过程记录 & 复盘优化</h3>
+                <div class="form-row"><label>关联处置事件</label><select v-model="disposalEventId"><option v-for="e in handlingEvents" :value="e.id">{{ e.name }}</option></select></div>
+                <div class="form-row"><label>执行情况/异常变化</label><textarea v-model="disposalRecord.execution" placeholder="启动净化设备后水质从85降至72"></textarea></div>
+                <button @click="saveDisposalRecord">保存处置记录</button>
+                <button @click="completeDisposal">提交处置总结 (申请验收)</button>
+                <hr>
+                <div><strong>📋 复盘报告撰写</strong></div>
+                <div class="form-row"><label>处置亮点 & 存在问题</label><textarea v-model="review.lightAndProblem" placeholder="亮点：响应迅速；问题：步骤衔接不畅"></textarea></div>
+                <div class="form-row"><label>优化建议 / 预案调整内容</label><textarea v-model="review.optimization" placeholder="细化人员分工，增加培训环节"></textarea></div>
+                <button @click="submitReview">提交复盘报告 (更新模型与预案)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 四、智慧决策支持：调研、决策建议、落地跟踪 -->
+    <div class="card">
+        <h2><i class="fas fa-lightbulb"></i> 四、智慧决策支持 (调研·建议·落地)</h2>
+        <div class="grid-2col">
+            <div>
+                <h3>📋 决策调研 (方案+数据采集)</h3>
+                <div class="form-row"><label>调研主题</label><input v-model="survey.topic" placeholder="文旅项目客流提升调研"></div>
+                <div class="form-row"><label>调研范围/核心内容</label><textarea v-model="survey.content" placeholder="非遗体验需求、交通便利性、产品单一问题"></textarea></div>
+                <div class="form-row"><label>问卷/访谈/统计结果</label><input v-model="survey.result" placeholder="60%游客希望增加非遗项目，客流月降10%"></div>
+                <button @click="submitSurvey">提交调研报告 (同步决策模块)</button>
+                <h3 style="margin-top:20px">✍️ 撰写智慧决策建议</h3>
+                <div class="form-row"><label>建议主题</label><input v-model="advice.topic" placeholder="文旅项目人流疏导与产品优化建议"></div>
+                <div class="form-row"><label>建议背景+具体措施 (分条)</label><textarea v-model="advice.content" rows="3" placeholder="1.优化动线，单向游览；2.增加非遗工坊体验"></textarea></div>
+                <div class="form-row"><label>数据支撑/实施难度</label><input v-model="advice.dataSupport" placeholder="客流预测模型显示周末拥堵风险，低难度"></div>
+                <button @click="submitAdvice">提交审核 (纳入决策建议库)</button>
+            </div>
+            <div>
+                <h3>📌 决策建议落地跟踪</h3>
+                <div class="form-row"><label>选择已通过建议</label><select v-model="tracking.adviceId"><option v-for="a in approvedAdvices" :value="a.id">{{ a.topic }}</option></select></div>
+                <div class="form-row"><label>当前落地进度 (%)</label><input v-model.number="tracking.progress" type="number" min="0" max="100" placeholder="例：65"></div>
+                <div class="form-row"><label>存在问题 & 调整建议</label><textarea v-model="tracking.issues" placeholder="线上推广曝光不足，建议优化短视频内容"></textarea></div>
+                <button @click="submitTracking">提交跟踪记录 (每周)</button>
+                <button @click="completeTracking">落地完成 (总结成效)</button>
+                <div class="small-text" style="margin-top:12px">* 跟踪报告自动推送至合作社与风控方</div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/vue@2.7.14/dist/vue.js"></script>
+<script>
+    new Vue({
+        el: '#app',
+        data: {
+            currentRole: 'operator',   // 运营方/风控/监管
+            // 风险因子
+            newFactor: { name:'', category:'环境类', desc:'', threshold:'', indicator:'光伏设备使用年限', level:'中风险' },
+            myFactors: [],
+            existingFactors: [{ id:1, name:'资金异常流出' },{ id:2, name:'古建修缮材料不合格' },{ id:3, name:'光伏设备老化风险' }],
+            editFactorId: 1,
+            supplementRule: '',
+            newDataSource: '资金流水数据',
+            // 模型参数 - 所有初始值清空
+            xgParams: { lr: '', trees: '', depth: '', reason: '' },
+            lstmParams: { units: '', epochs: '', dropout: '', reason: '' },
+            // 预警验证
+            pendingAlerts: [
+                { id:101, name:'资金异常流出预警', level:'中风险', time:'2026-04-05 08:30', validation:'真预警', evidence:'', mistakeReason:'' },
+                { id:102, name:'水质COD超标预警', level:'高风险', time:'2026-04-05 09:15', validation:'误报', evidence:'', mistakeReason:'' }
+            ],
+            // 巡检补录
+            patrol: { time:'', modules:[], abnormalDetail:'', summary:'' },
+            correction: { type:'环境', field:'', value:'', reason:'' },
+            // 实时告警列表
+            realAlerts: [
+                { id:201, name:'水质COD严重超标', level:'高', metric:'水质指数', value:85, verifyDetail:'', conclusion:'真告警', receiver:'风控管理员+监管方+负责人', remark:'立即启动应急净化' },
+                { id:202, name:'瞬时客流密度过高', level:'中', metric:'客流密度', value:145, verifyDetail:'', conclusion:'真告警', receiver:'风控管理员+运营人员', remark:'启动限流措施' }
+            ],
+            activeAlarms: [{ id:201, name:'水质COD严重超标' }],
+            selectedAlarmForPlan: 201,
+            investPlan: { target:'', steps:'', tools:'' },
+            investResult: { detail:'', conclusion:'' },
+            newPlan: { name:'', scene:'', steps:'', resources:'' },
+            handlingEvents: [{ id:301, name:'水质超标处置事件' }],
+            disposalEventId: 301,
+            disposalRecord: { execution:'' },
+            review: { lightAndProblem:'', optimization:'' },
+            // 决策模块
+            survey: { topic:'', content:'', result:'' },
+            advice: { topic:'', content:'', dataSupport:'' },
+            approvedAdvices: [{ id:1, topic:'文旅项目客流疏导建议' },{ id:2, topic:'光伏电站运维优化建议' }],
+            tracking: { adviceId:1, progress:65, issues:'' },
+        },
+        methods: {
+            showToast(msg) { let d=document.createElement('div'); d.className='toast-msg'; d.innerText=msg; document.body.appendChild(d); setTimeout(()=>d.remove(),2500); },
+            submitRiskFactor() { if(!this.newFactor.name) return this.showToast('因子名称必填'); this.myFactors.push({...this.newFactor}); this.showToast(`因子“${this.newFactor.name}”提交审核，等待风控审核`); this.newFactor = { name:'', category:'环境类', desc:'', threshold:'', indicator:'光伏设备使用年限', level:'中风险' }; },
+            submitFactorEdit() { this.showToast(`因子编辑补充已提交审核，新增细则:${this.supplementRule}`); this.supplementRule=''; },
+            submitModelParams() { this.showToast(`模型参数已提交，XGBoost学习率=${this.xgParams.lr || '未填'}，LSTM调整说明:${this.lstmParams.reason || '未填'}，等待训练`); },
+            submitAlertVerify(alert) {
+                if(alert.validation==='真预警') this.showToast(`验证为真预警，依据:${alert.evidence}，已推送处置模块`);
+                else this.showToast(`误报，原因:${alert.mistakeReason}，已反馈模型优化`);
+                const idx = this.pendingAlerts.indexOf(alert); if(idx!==-1) this.pendingAlerts.splice(idx,1);
+            },
+            submitPatrol() { this.showToast(`巡检记录已保存，时间:${this.patrol.time}，异常信息已上报`); this.patrol={ time:'', modules:[], abnormalDetail:'', summary:'' }; },
+            submitDataCorrection() { this.showToast(`数据补录成功:${this.correction.field} -> ${this.correction.value}，原因:${this.correction.reason}`); this.correction={ type:'环境', field:'', value:'', reason:'' }; },
+            submitAlertReport(warn) {
+                if(warn.conclusion=='误报') { this.showToast('误报告警已关闭，反馈至模型优化'); const idx=this.realAlerts.indexOf(warn); if(idx!==-1) this.realAlerts.splice(idx,1); }
+                else { this.showToast(`已分级上报至${warn.receiver}，备注:${warn.remark}，推送完成`); }
+            },
+            submitInvestPlan() { if(!this.investPlan.target) return this.showToast('请填写排查目标'); this.showToast(`排查方案已认领，告警ID:${this.selectedAlarmForPlan}，步骤已记录`); this.investPlan={ target:'', steps:'', tools:'' }; },
+            submitInvestResult() { this.showToast(`排查记录已提交，结论:${this.investResult.conclusion}，进入风险评估环节`); this.investResult={ detail:'', conclusion:'' }; },
+            submitEmergencyPlan() { if(!this.newPlan.name) return; this.showToast(`应急预案“${this.newPlan.name}”提交审核，已纳入预案库（待审核）`); this.newPlan={ name:'', scene:'', steps:'', resources:'' }; },
+            saveDisposalRecord() { this.showToast(`处置过程已保存:${this.disposalRecord.execution}`); },
+            completeDisposal() { this.showToast('处置完成，已提交验收申请，等待风控与监管联合验收'); },
+            submitReview() { this.showToast(`复盘报告已提交，优化建议:${this.review.optimization}，模型参数及预案将迭代更新`); this.review={ lightAndProblem:'', optimization:'' }; },
+            submitSurvey() { this.showToast(`调研报告提交成功，主题:${this.survey.topic}，数据已推送决策模块`); this.survey={ topic:'', content:'', result:'' }; },
+            submitAdvice() { this.showToast(`决策建议“${this.advice.topic}”已提交审核，通过后可落地跟踪`); this.advice={ topic:'', content:'', dataSupport:'' }; },
+            submitTracking() { this.showToast(`落地跟踪记录: 进度${this.tracking.progress}%，问题:${this.tracking.issues || '无'}`); },
+            completeTracking() { this.showToast('决策建议已全部落地，成效评估完成，闭环归档'); },
+        },
+        mounted() {
+            this.showToast('平台已启动 | 支持风险因子梳理、数据采集、模型辅助、处置闭环、决策落地全流程实操');
+        }
+    });
+</script>
+</body>
+</html>

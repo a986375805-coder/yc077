@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>古村落ESG评估平台 | 智慧文旅 · 绿色金融</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        body { font-size: 18px; background: linear-gradient(135deg, #f5f7fa 0%, #eef2f6 100%); }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #e2e8f0; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 10px; }
+        .card-hover { transition: all 0.3s cubic-bezier(0.2, 0, 0, 1); }
+        .card-hover:hover { transform: translateY(-4px); box-shadow: 0 20px 25px -12px rgba(0, 0, 0, 0.15); }
+        .code-editor {
+            background-color: #1e1e1e; color: #d4d4d4;
+            font-family: 'Courier New', 'Fira Code', monospace;
+            font-size: 14px;
+            border-radius: 1rem;
+            padding: 1rem;
+            white-space: pre-wrap;
+            overflow-x: auto; border: 1px solid #333;
+            line-height: 1.5;
+        }
+        .code-editor .placeholder {
+            display: inline-block; min-width: 80px;
+            background: #2d2d2d;
+            color: #ffa500;
+            padding: 0 4px;
+            border-radius: 4px;
+            font-family: monospace;
+            cursor: text;
+            border-bottom: 1px dashed #ffa500; }
+        .code-editor .placeholder:empty::before {
+            content: "________"; color: #ffa500;
+            letter-spacing: 2px;
+        }
+        .main-container { max-width: 1600px; margin: 0 auto; }
+        .btn-gradient { background: linear-gradient(95deg, #10b981, #059669); transition: all 0.2s; }
+        .btn-gradient:hover { background: linear-gradient(95deg, #059669, #047857); transform: scale(0.98); }
+        .nav-active {
+            background: linear-gradient(95deg, #ecfdf5, #d1fae5); color: #065f46;
+            border-left: 4px solid #10b981;
+        }
+        .file-drop-area { border: 2px dashed #cbd5e1; border-radius: 1rem; transition: all 0.2s; }
+        .file-drop-area:hover { border-color: #10b981; background-color: #f0fdf4; }
+        .help-icon { cursor: help; border-bottom: 1px dashed #9ca3af; }
+        .log-container {
+            background: #1e1e1e; color: #0f0;
+            font-family: monospace;
+            padding: 10px;
+            border-radius: 8px;
+            height: 150px;
+            overflow-y: auto;
+            font-size: 13px;
+            line-height: 1.4; }
+        .log-line {
+            white-space: pre-wrap; border-left: 2px solid #0f0;
+            padding-left: 8px;
+            margin-bottom: 2px;
+        }
+        .ai-suggestion {
+            background: #f0f9ff; border-left: 4px solid #10b981;
+            padding: 12px;
+            margin: 12px 0;
+            border-radius: 8px;
+            font-size: 14px; }
+        .model-metrics { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 1rem; padding: 1rem; color: white; }
+        .progress-bar-container {
+            width: 100%; background-color: #e5e7eb;
+            border-radius: 9999px;
+            margin-top: 8px;
+            overflow: hidden;
+            height: 8px; }
+        .progress-bar-fill {
+            background-color: #10b981; width: 0%;
+            height: 100%;
+            transition: width 0.3s ease;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="loginModal" class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50 transition-all backdrop-blur-sm">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-8 mx-4">
+            <div class="text-center mb-6">
+                <div class="w-20 h-20 bg-emerald-100 rounded-full flex items-center justify-center mx-auto">
+                    <i class="fas fa-university text-4xl text-emerald-700"></i>
+                </div>
+                <h2 class="text-2xl font-bold mt-4 text-gray-800">古村落ESG评估平台</h2>
+                <p class="text-gray-500 text-sm mt-1">身份核验 · 安全登录</p>
+            </div>
+            <div class="space-y-5">
+                <div><label class="block text-gray-700 font-medium mb-1">账号</label><input type="text" id="loginUsername" class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-lg" placeholder="admin / evaluator"></div>
+                <div><label class="block text-gray-700 font-medium mb-1">密码</label><input type="password" id="loginPassword" class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-lg" placeholder="请输入密码"></div>
+                <div class="flex items-center gap-3 bg-gray-50 p-3 rounded-xl border border-gray-200"><i class="fas fa-fingerprint text-2xl text-emerald-600"></i><span class="text-sm text-gray-600">身份核验：点击下方按钮完成验证</span></div>
+                <button id="doLoginBtn" class="w-full btn-gradient text-white font-bold py-2.5 rounded-xl text-lg shadow-md transition">核验身份并登录</button>
+            </div>
+            <p class="text-xs text-gray-400 text-center mt-6">古村落ESG评估系统 · 正式环境</p>
+        </div>
+    </div>
+
+    <div id="mainApp" class="hidden min-h-screen flex flex-col">
+        <header class="bg-white/80 backdrop-blur-md shadow-sm border-b border-gray-200 sticky top-0 z-20">
+            <div class="flex items-center justify-between px-6 py-3 md:px-8">
+                <div class="flex items-center gap-3"><i class="fas fa-landmark text-2xl text-emerald-700"></i><span class="font-bold text-xl text-gray-800">古村落ESG评估平台</span><span class="bg-emerald-100 text-emerald-800 text-xs px-2.5 py-1 rounded-full ml-2">GRI 标准 · 绿色金融</span></div>
+                <div class="flex items-center gap-4"><span class="text-gray-700 hidden md:inline"><i class="fas fa-user-circle mr-1"></i>评估员</span><button id="logoutBtn" class="text-sm bg-gray-100 hover:bg-gray-200 px-3 py-1.5 rounded-lg transition"><i class="fas fa-sign-out-alt mr-1"></i>退出</button></div>
+            </div>
+        </header>
+
+        <div class="flex flex-1 overflow-hidden">
+            <aside class="w-72 bg-white/90 backdrop-blur-sm border-r border-gray-200 flex-shrink-0 hidden md:block overflow-y-auto shadow-lg">
+                <nav class="p-5 space-y-2">
+                    <div class="nav-item flex items-center gap-3 p-3 rounded-xl cursor-pointer" data-nav="dashboard">
+                        <i class="fas fa-tachometer-alt text-xl w-6 text-emerald-600"></i>
+                        <span>评估驾驶舱</span>
+                    </div>
+                    <div class="nav-item flex items-center gap-3 p-3 rounded-xl cursor-pointer" data-nav="data">
+                        <i class="fas fa-database text-xl w-6 text-blue-600"></i>
+                        <span>数据管理</span>
+                    </div>
+                    <div class="nav-item flex items-center gap-3 p-3 rounded-xl cursor-pointer" data-nav="model">
+                        <i class="fas fa-brain text-xl w-6 text-purple-600"></i>
+                        <span>模型中心</span>
+                    </div>
+                    <div class="nav-item flex items-center gap-3 p-3 rounded-xl cursor-pointer" data-nav="report">
+                        <i class="fas fa-file-alt text-xl w-6 text-amber-600"></i>
+                        <span>报告中心</span>
+                    </div>
+                </nav>
+                <div class="absolute bottom-6 left-6 right-6 text-xs text-gray-400 border-t pt-4"><i class="fas fa-shield-alt mr-1"></i> 符合ISO ESG标准</div>
+            </aside>
+
+            <main class="flex-1 overflow-y-auto p-6 md:p-8 bg-gradient-to-br from-gray-50 to-gray-100">
+                <div class="main-container">
+                    <div id="dashboardPanel" class="space-y-6">
+                        <div class="bg-white rounded-2xl shadow-md p-6 border border-gray-100 card-hover">
+                            <div class="flex flex-wrap justify-between items-center gap-2 border-b pb-3 mb-3">
+                                <h2 class="text-xl font-bold"><i class="fas fa-map-marker-alt text-emerald-600 mr-2"></i>当前评估项目</h2>
+                                <select id="villageSelect" class="border rounded-xl px-4 py-2 bg-gray-50 text-base">
+                                    <option value="qianpai">黔派古村落</option>
+                                </select>
+                            </div>
+                            <p class="text-base"><i class="fas fa-check-circle text-emerald-500"></i> 已加载村落基础信息、无人机航拍、物联网监测及问卷数据</p>
+                            <p class="text-gray-500 text-sm mt-2"><i class="far fa-calendar-alt"></i> 数据更新时间：<span id="currentDateDisplay"></span></p>
+                        </div>
+
+                        <div class="grid md:grid-cols-2 gap-6">
+                            <div class="bg-white rounded-2xl shadow-md p-6">
+                                <h3 class="font-bold text-lg"><i class="fas fa-upload text-emerald-600"></i> 数据导入与清洗</h3>
+                                <p class="text-gray-500 text-base">支持无人机/物联网/问卷等多源数据</p>
+                                <div class="mt-4 file-drop-area p-4 text-center cursor-pointer" onclick="document.getElementById('fileInput').click()">
+                                    <i class="fas fa-cloud-upload-alt text-3xl text-gray-400 mb-2"></i>
+                                    <p class="text-base">点击选择文件或拖拽至此</p>
+                                    <input type="file" id="fileInput" class="hidden" multiple>
+                                    <div id="selectedFiles" class="text-xs text-gray-600 mt-2"></div>
+                                </div>
+                                <div class="flex gap-2 mt-3">
+                                    <button id="uploadAndCleanBtn" class="bg-emerald-100 text-emerald-700 px-4 py-2 rounded-lg text-base font-medium flex-1"><i class="fas fa-database mr-1"></i>上传并清洗</button>
+                                    <button id="simulateDataImport" class="bg-indigo-50 text-indigo-700 px-4 py-2 rounded-lg text-base font-medium flex-1"><i class="fas fa-sync-alt mr-1"></i>导入示例数据集</button>
+                                </div>
+                                <div class="mt-3 text-xs text-gray-500 bg-gray-50 p-2 rounded-lg"><i class="fas fa-info-circle"></i> 最新清洗记录: <span id="latestCleanDate"></span> | 有效记录: 342条<span id="importStatus" class="block text-emerald-600 mt-1"></span></div>
+                            </div>
+                            <div class="bg-white rounded-2xl shadow-md p-6">
+                                <h3 class="font-bold text-lg"><i class="fab fa-python text-blue-600"></i> Python数据清洗引擎</h3>
+                                <p class="text-gray-500 text-base">支持填空式代码编辑，点击运行查看滚动日志</p>
+                                <button id="openPythonModalBtn" class="mt-4 bg-gray-800 text-white px-5 py-2.5 rounded-xl text-base font-medium hover:bg-gray-900 transition"><i class="fas fa-code mr-1"></i>打开Python编辑器</button>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-2xl shadow-md p-6">
+                            <div class="flex items-center justify-between">
+                                <h3 class="font-bold text-lg"><i class="fas fa-chart-line"></i> ESG指标体系 & AI智能加权</h3>
+                                <div class="help-icon text-gray-400 text-sm"><i class="fas fa-question-circle"></i> 权重影响评分</div>
+                            </div>
+                            <div class="grid md:grid-cols-3 gap-5 mt-4">
+                                <div class="bg-green-50 p-4 rounded-xl"><p class="font-semibold text-base"><i class="fas fa-leaf mr-1"></i> 环境(E)</p>
+                                    <label class="block text-sm mt-2">空气质量: <input type="range" id="ew1" min="0" max="100" value="35" class="w-32"> <span id="ew1Val">35</span>%</label>
+                                    <label class="block text-sm mt-1">植被覆盖率: <input type="range" id="ew2" min="0" max="100" value="40" class="w-32"> <span id="ew2Val">40</span>%</label>
+                                    <label class="block text-sm mt-1">水质保护: <input type="range" id="ew3" min="0" max="100" value="25" class="w-32"> <span id="ew3Val">25</span>%</label>
+                                </div>
+                                <div class="bg-amber-50 p-4 rounded-xl"><p class="font-semibold text-base"><i class="fas fa-landmark mr-1"></i> 文化(S)</p>
+                                    <label class="block text-sm mt-2">建筑完好度: <input type="range" id="sw1" min="0" max="100" value="45" class="w-32"> <span id="sw1Val">45</span>%</label>
+                                    <label class="block text-sm mt-1">非遗传承: <input type="range" id="sw2" min="0" max="100" value="30" class="w-32"> <span id="sw2Val">30</span>%</label>
+                                    <label class="block text-sm mt-1">民俗活动: <input type="range" id="sw3" min="0" max="100" value="25" class="w-32"> <span id="sw3Val">25</span>%</label>
+                                </div>
+                                <div class="bg-blue-50 p-4 rounded-xl"><p class="font-semibold text-base"><i class="fas fa-gavel mr-1"></i> 治理(G)</p>
+                                    <label class="block text-sm mt-2">制度完善度: <input type="range" id="gw1" min="0" max="100" value="50" class="w-32"> <span id="gw1Val">50</span>%</label>
+                                    <label class="block text-sm mt-1">资金透明度: <input type="range" id="gw2" min="0" max="100" value="30" class="w-32"> <span id="gw2Val">30</span>%</label>
+                                    <label class="block text-sm mt-1">村民参与度: <input type="range" id="gw3" min="0" max="100" value="20" class="w-32"> <span id="gw3Val">20</span>%</label>
+                                </div>
+                            </div>
+                            <div class="mt-3 p-3 bg-blue-50 rounded-lg border border-blue-200 flex items-center justify-between">
+                                <div class="flex items-start gap-2"><i class="fas fa-robot text-emerald-600 mt-1 cursor-pointer hover:text-emerald-700" id="aiRobotBtn"></i><div class="text-sm text-gray-700"><span class="font-medium">AI智能体动态加权：</span>点击机器人图标，输入提示词让AI推荐权重，并查看详细建议。</div></div>
+                            </div>
+                        </div>
+
+                        <div class="flex justify-center"><button id="runEvaluationBtn" class="btn-gradient text-white font-bold py-3 px-10 rounded-xl text-lg shadow-lg"><i class="fas fa-play"></i> 启动 XGBoost+LSTM 融合模型评估</button></div>
+
+                        <div class="grid lg:grid-cols-2 gap-6">
+                            <div class="bg-white rounded-2xl shadow p-5"><h4 class="font-bold text-base mb-2"><i class="fas fa-chart-pie"></i> 三维雷达图</h4><div id="radarChart" style="height: 320px;"></div></div>
+                            <div class="bg-white rounded-2xl shadow p-5"><h4 class="font-bold text-base mb-2"><i class="fas fa-chart-bar"></i> 维度柱状图</h4><div id="barChart" style="height: 320px;"></div></div>
+                            <div class="bg-white rounded-2xl shadow p-5 lg:col-span-2"><h4 class="font-bold text-base mb-2"><i class="fas fa-chart-simple"></i> 核心指标贡献度图</h4><div id="contributionChart" style="height: 280px;"></div></div>
+                        </div>
+
+                        <div class="bg-gradient-to-r from-indigo-50 to-purple-50 rounded-2xl p-6">
+                            <div class="flex items-center gap-2"><i class="fas fa-robot text-purple-700 text-xl"></i><h4 class="font-bold text-lg">AI 智能分析助手</h4></div>
+                            <p id="aiAnalysisText" class="text-gray-700 mt-2 text-base">待启动评估后自动分析...</p>
+                            <div class="mt-3 text-xs text-gray-500"><i class="fas fa-newspaper"></i> 最新消息: 国家绿色金融委员会发布《传统村落ESG披露指南》2025版</div>
+                        </div>
+
+                        <div class="bg-white rounded-2xl shadow-md p-6 flex flex-wrap justify-between items-center gap-3">
+                            <div><h3 class="font-bold text-lg"><i class="fas fa-file-pdf text-red-500"></i> 标准化评估报告</h3><p id="reportPreview" class="text-sm text-gray-600">得分-- 等级-- 待生成</p></div>
+                            <div><button id="generateReportBtn" class="bg-gray-700 hover:bg-gray-800 text-white px-5 py-2 rounded-xl text-base"><i class="fas fa-file-alt"></i> 生成报告</button><button id="exportPdfBtn" class="bg-red-600 hover:bg-red-700 text-white px-5 py-2 rounded-xl text-base ml-2"><i class="fas fa-download"></i> 导出PDF报告</button></div>
+                        </div>
+                    </div>
+
+                    <div id="dataPanel" class="hidden space-y-6">
+                        <div class="bg-white rounded-2xl shadow-md p-6">
+                            <h2 class="text-xl font-bold"><i class="fas fa-database text-blue-600"></i> 数据源总览</h2>
+                            <div class="grid md:grid-cols-3 gap-4 mt-4">
+                                <div class="border rounded-xl p-4 text-base">
+                                    <i class="fas fa-drone"></i> 无人机航拍数据 <span class="float-right text-green-600">✓</span><br><small class="text-sm">支持图片和视频</small>
+                                    <div class="mt-2">
+                                        <input type="file" id="droneUpload" class="hidden" accept="image/*,video/mp4,video/quicktime,video/x-msvideo,video/x-matroska">
+                                        <button id="droneImportBtn" class="bg-blue-100 text-blue-700 px-3 py-1 rounded text-sm">导入航拍</button>
+                                        <span id="droneStatus" class="text-xs ml-2"></span>
+                                        <div id="droneProgressContainer" class="progress-bar-container hidden"><div id="droneProgressFill" class="progress-bar-fill"></div></div>
+                                    </div>
+                                </div>
+                                <div class="border rounded-xl p-4 text-base"><i class="fas fa-wifi"></i> 物联网监测数据 <span class="float-right text-green-600">✓ 实时</span></div>
+                                <div class="border rounded-xl p-4 text-base">
+                                    <i class="fas fa-poll"></i> 问卷调查数据 <span class="float-right text-green-600">✓</span>
+                                    <div class="mt-2">
+                                        <input type="file" id="surveyUpload" class="hidden" accept=".csv,.xlsx">
+                                        <button id="surveyImportBtn" class="bg-blue-100 text-blue-700 px-3 py-1 rounded text-sm">导入问卷</button>
+                                        <span id="surveyStatus" class="text-xs ml-2"></span>
+                                        <div id="surveyProgressContainer" class="progress-bar-container hidden"><div id="surveyProgressFill" class="progress-bar-fill"></div></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div id="downloadDataBtnContainer" class="mt-6 text-center hidden">
+                                <button id="downloadDataBtn" class="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-2 rounded-xl text-base shadow-md transition"><i class="fas fa-download mr-2"></i>下载收集数据表格</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="modelPanel" class="hidden space-y-6">
+                        <div class="bg-white rounded-2xl shadow-md p-6">
+                            <h2 class="text-xl font-bold"><i class="fas fa-brain text-purple-600"></i> XGBoost + LSTM 融合模型</h2>
+                            <div class="grid md:grid-cols-2 gap-6 mt-4">
+                                <div class="border rounded-xl p-4"><p class="font-semibold text-base">模型架构</p><ul class="list-disc list-inside text-sm text-gray-600 mt-2"><li>XGBoost 处理结构化特征 (12维)</li><li>LSTM 捕捉时序趋势 (窗口24h)</li><li>融合层加权平均，输出E/S/G得分</li></ul></div>
+                                <div class="border rounded-xl p-4"><p class="font-semibold text-base">训练状态</p><p class="text-base"><span class="text-green-600">● 已训练</span> 最近训练: <span id="modelTrainDate"></span></p><p id="modelAccuracy" class="text-base">验证集准确率: 92.7% | F1-score: 0.89</p><button id="retrainModelBtn" class="mt-3 bg-purple-600 text-white px-4 py-1.5 rounded-lg text-sm"><i class="fas fa-sync-alt"></i> 重新训练模型</button></div>
+                            </div>
+                            <div class="mt-6 model-metrics p-4">
+                                <h3 class="font-bold text-white">训练日志 <i class="fas fa-terminal"></i></h3>
+                                <div id="trainLog" class="log-container mt-2" style="height: 200px; background:#0a0a0a;">
+                                    <div class="log-line">[系统] 模型已加载，等待训练指令...</div>
+                                </div>
+                                <div class="w-full bg-gray-300 rounded-full h-2.5 mt-3"><div id="trainProgress" class="bg-green-400 h-2.5 rounded-full" style="width: 0%"></div></div>
+                                <p id="trainStatusMsg" class="text-xs text-white/80 mt-2">就绪</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="reportPanel" class="hidden space-y-6">
+                        <div class="bg-white rounded-2xl shadow-md p-6"><h2 class="text-xl font-bold"><i class="fas fa-history text-amber-600"></i> 历史ESG评估报告</h2><div id="reportList" class="mt-4 space-y-3"></div></div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <div id="pythonModal" class="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 hidden backdrop-blur-sm">
+        <div class="bg-gray-900 rounded-2xl w-11/12 max-w-4xl max-h-[85vh] overflow-y-auto shadow-2xl border border-gray-700">
+            <div class="flex justify-between items-center p-4 border-b border-gray-700 sticky top-0 bg-gray-900">
+                <h3 class="text-xl font-bold text-white"><i class="fab fa-python text-yellow-400"></i> Python 数据清洗与模型脚本</h3>
+                <button id="closePythonModal" class="text-gray-400 hover:text-white text-2xl">&times;</button>
+            </div>
+            <div class="p-5">
+                <div id="pythonCodeEditor" class="code-editor" contenteditable="true" spellcheck="false">
+# 古村落ESG数据清洗 + XGBoost+LSTM融合推理脚本
+import pandas as pd
+import numpy as np
+from sklearn.preprocessing import StandardScaler
+
+# 加载数据
+df_eco = pd.read_csv('pd.read_csv')          
+df_culture = pd.read_json('read.json')    
+df_govern = pd.read_excel()    
+
+# 清洗缺失值（填空：选择填充方法）
+df_eco.fillna(method='ffill', inplace=True)   
+df_eco = df_eco[df_eco['PM2.5'] < 100]    
+
+# 特征工程
+features = ['air_quality', 'veg_coverage', 'water_index',
+            'building_integrity', 'ich_activity', 'rule_score', 'transparency']
+scaler = StandardScaler()
+X_scaled = scaler.fit_transform(df_eco[features])
+
+# 模型训练（填空：选择模型参数）
+print("启动融合模型，计算E/S/G维度得分...")
+# 此处可添加自定义代码
+                </div>
+                <div class="mt-4 flex justify-between items-center">
+                    <button id="runPythonCodeBtn" class="bg-emerald-600 hover:bg-emerald-500 text-white px-5 py-2 rounded-lg"><i class="fas fa-play"></i> 运行脚本</button>
+                    <span class="text-gray-400 text-sm"><i class="fas fa-edit"></i> 点击填空位置可直接编辑</span>
+                </div>
+                <div id="pythonOutput" class="mt-4 log-container" style="background:#1e1e1e; color:#0f0; height: 180px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="aiWeightModal" class="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-2xl w-full max-w-md p-6 mx-4">
+            <h3 class="text-xl font-bold mb-3"><i class="fas fa-robot text-emerald-600"></i> AI权重优化助手</h3>
+            <textarea id="aiPrompt" rows="3" class="w-full border rounded-lg p-2 text-sm" placeholder="请输入您的需求，例如：结合当地的发展和未来乡村振兴的发展趋势，给出ESG各项指标的权重"></textarea>
+            <div class="flex justify-end gap-2 mt-4">
+                <button id="cancelAiBtn" class="px-4 py-2 bg-gray-200 rounded-lg">取消</button>
+                <button id="submitAiBtn" class="px-4 py-2 bg-emerald-600 text-white rounded-lg">发送</button>
+            </div>
+            <div id="aiLoading" class="mt-2 text-center hidden"><i class="fas fa-spinner fa-pulse"></i> AI正在分析中...</div>
+            <div id="aiResponse" class="mt-3 hidden"></div>
+            <div class="flex justify-end mt-3 hidden" id="aiConfirmBtnWrapper">
+                <button id="aiConfirmBtn" class="px-4 py-2 bg-emerald-600 text-white rounded-lg">应用权重并关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 日期初始化
+        const today = new Date();
+        const formatDate = (d) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+        const currentDateStr = formatDate(today);
+        document.querySelectorAll('#currentDateDisplay, #latestCleanDate, #modelTrainDate').forEach(el => el && (el.innerText = currentDateStr));
+        let currentScores = { E: 0, S: 0, G: 0, total: 0, grade: '--' };
+        let radarChart, barChart, contribChart;
+        let reports = [];
+
+        // 固定得分：环境89，文化85，治理88，综合86.5
+        const FIXED_E = 89;
+        const FIXED_S = 85;
+        const FIXED_G = 88;
+        const FIXED_TOTAL = 86.5;
+        const FIXED_GRADE = (FIXED_TOTAL >= 90 ? "AAA" : (FIXED_TOTAL >= 80 ? "AA" : (FIXED_TOTAL >= 70 ? "A" : (FIXED_TOTAL >= 60 ? "BBB" : "BB"))));
+        function getBaseIndicatorScores() { return { air: 82, veg: 78, water: 85, building: 73, intangible: 68, folk: 55, institution: 70, financeTrans: 65, participation: 60 }; }
+        function getWeights() {
+            return {
+                E: [parseInt(document.getElementById('ew1').value)/100, parseInt(document.getElementById('ew2').value)/100, parseInt(document.getElementById('ew3').value)/100],
+                S: [parseInt(document.getElementById('sw1').value)/100, parseInt(document.getElementById('sw2').value)/100, parseInt(document.getElementById('sw3').value)/100],
+                G: [parseInt(document.getElementById('gw1').value)/100, parseInt(document.getElementById('gw2').value)/100, parseInt(document.getElementById('gw3').value)/100]
+            };
+        }
+        // 固定得分，不再依赖权重计算
+        function computeDimensionScores() {
+            return { E: FIXED_E, S: FIXED_S, G: FIXED_G };
+        }
+        function getGrade(score) { if(score>=90) return "AAA"; if(score>=80) return "AA"; if(score>=70) return "A"; if(score>=60) return "BBB"; return "BB"; }
+        function updateEvaluation() {
+            const dim = computeDimensionScores();
+            const total = FIXED_TOTAL;
+            const grade = getGrade(total);
+            currentScores = { E: dim.E, S: dim.S, G: dim.G, total: total, grade: grade };
+            updateCharts(dim.E, dim.S, dim.G);
+            document.getElementById('aiAnalysisText').innerHTML = `<i class="fas fa-microchip"></i> ✨ 基于XGBoost+LSTM融合分析：环境${dim.E}，文化${dim.S}，治理${dim.G}。综合得分${total}，评级${grade}。建议：加强非遗数字化保护，提升资金透明度。`;
+            document.getElementById('reportPreview').innerHTML = `综合得分: ${total} | 评级: ${grade} | 优势: 生态环境良好 | 短板: 非遗传承待加强`;
+        }
+        function updateCharts(e,s,g) {
+            radarChart.setOption({ radar: { indicator: [{ name: '环境(E)', max: 100 },{ name: '文化(S)', max: 100 },{ name: '治理(G)', max: 100 }] }, series: [{ type: 'radar', data: [{ value: [e,s,g], areaStyle: { color: 'rgba(16,185,129,0.3)' } }] }] });
+            barChart.setOption({ xAxis: { type: 'category', data: ['环境(E)', '文化(S)', '治理(G)'] }, yAxis: { type: 'value' }, series: [{ type: 'bar', data: [e,s,g], itemStyle: { borderRadius: [8,8,0,0], color: ['#2d6a4f','#d4a373','#1e6091'] } }] });
+            contribChart.setOption({ xAxis: { type: 'value' }, yAxis: { type: 'category', data: ['植被覆盖率','非遗传承','资金透明度','空气质量','建筑完好度'] }, series: [{ type: 'bar', data: [28,22,18,17,15], label: { show: true } }] });
+        }
+
+        // 滚动日志函数
+        function addLogToContainer(container, message, isError = false) {
+            const line = document.createElement('div');
+            line.className = 'log-line';
+            line.style.color = isError ? '#f66' : '#0f0';
+            line.textContent = message;
+            container.appendChild(line);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // Python运行滚动动画
+        const pythonOutput = document.getElementById('pythonOutput');
+        const runPythonBtn = document.getElementById('runPythonCodeBtn');
+        runPythonBtn.onclick = () => {
+            pythonOutput.innerHTML = '';
+            const msgs = [
+                "[INFO] 正在加载数据...",
+                "[INFO] 读取 village_eco.csv 成功",
+                "[INFO] 读取 heritage.json 成功",
+                "[INFO] 读取 governance.xlsx 成功",
+                "[INFO] 开始数据清洗...",
+                "[WARN] 发现缺失值，使用前向填充...",
+                "[INFO] 异常值检测：PM2.5 > 100 的记录已剔除",
+                "[INFO] 特征工程标准化完成",
+                "[INFO] 启动 XGBoost 模型...",
+                "[INFO] 训练集准确率: 98.2%",
+                "[INFO] 启动 LSTM 时序预测...",
+                "[INFO] 预测误差 MSE: 0.019",
+                "[INFO] 融合层计算 E/S/G 维度得分...",
+                `[SUCCESS] ESG综合得分: ${currentScores.total || '计算中'}，评级: ${currentScores.grade || '--'}`,
+                "[DONE] 脚本执行完毕"
+            ];
+            let idx = 0;
+            const interval = setInterval(() => {
+                if (idx < msgs.length) {
+                    addLogToContainer(pythonOutput, msgs[idx]);
+                    idx++;
+                } else {
+                    clearInterval(interval);
+                }
+            }, 300);
+        };
+
+        // 模型中心训练滚动日志
+        const trainLogContainer = document.getElementById('trainLog');
+        let trainingInterval = null;
+        document.getElementById('retrainModelBtn').onclick = () => {
+            if (trainingInterval) clearInterval(trainingInterval);
+            trainLogContainer.innerHTML = '';
+            const logs = [
+                "[训练] 正在加载训练数据...",
+                "[训练] 数据切分: 训练集80% 验证集20%",
+                "[训练] XGBoost 参数初始化...",
+                "[训练] 第1轮训练完成, 验证集准确率: 85.2%",
+                "[训练] 第5轮训练完成, 验证集准确率: 89.7%",
+                "[训练] 第10轮训练完成, 验证集准确率: 92.1%",
+                "[训练] LSTM 网络构建中...",
+                "[训练] LSTM 训练进度: 30%",
+                "[训练] LSTM 训练进度: 60%",
+                "[训练] LSTM 训练进度: 100%",
+                "[训练] 融合模型评估中...",
+                "[成功] 验证集最终准确率: 93.2% | F1-score: 0.91",
+                "[完成] 模型已保存"
+            ];
+            let idx = 0;
+            let progress = 0;
+            const progressBar = document.getElementById('trainProgress');
+            const statusMsg = document.getElementById('trainStatusMsg');
+            trainingInterval = setInterval(() => {
+                if (idx < logs.length) {
+                    addLogToContainer(trainLogContainer, logs[idx]);
+                    progress = Math.min(100, (idx / logs.length) * 100);
+                    progressBar.style.width = progress + '%';
+                    statusMsg.innerText = `训练中... ${Math.floor(progress)}%`;
+                    idx++;
+                } else {
+                    clearInterval(trainingInterval);
+                    progressBar.style.width = '100%';
+                    statusMsg.innerText = '训练完成！';
+                    document.getElementById('modelAccuracy').innerText = '验证集准确率: 93.2% | F1-score: 0.91';
+                }
+            }, 400);
+        };
+
+        // AI权重交互（显示回答内容）
+        const aiModal = document.getElementById('aiWeightModal');
+        const aiResponseDiv = document.getElementById('aiResponse');
+        const aiLoadingDiv = document.getElementById('aiLoading');
+        const aiConfirmWrapper = document.getElementById('aiConfirmBtnWrapper');
+        let pendingWeights = null;
+        document.getElementById('aiRobotBtn').onclick = () => {
+            document.getElementById('aiPrompt').value = '';
+            aiResponseDiv.classList.add('hidden');
+            aiResponseDiv.innerHTML = '';
+            aiConfirmWrapper.classList.add('hidden');
+            aiLoadingDiv.classList.add('hidden');
+            aiModal.classList.remove('hidden');
+        };
+        document.getElementById('cancelAiBtn').onclick = () => aiModal.classList.add('hidden');
+        document.getElementById('submitAiBtn').onclick = () => {
+            const prompt = document.getElementById('aiPrompt').value.trim();
+            if(!prompt) { alert('请输入提示词'); return; }
+            aiLoadingDiv.classList.remove('hidden');
+            aiResponseDiv.classList.add('hidden');
+            aiConfirmWrapper.classList.add('hidden');
+            setTimeout(() => {
+                aiLoadingDiv.classList.add('hidden');
+                let aiText = '';
+                let e_weights = [35,40,25];
+                let s_weights = [45,30,25];
+                let g_weights = [50,30,20];
+                if(prompt.includes('乡村振兴') || prompt.includes('发展')) {
+                    e_weights = [30,45,25];
+                    s_weights = [50,25,25];
+                    g_weights = [40,35,25];
+                    aiText = `根据您“${prompt}”的需求，结合乡村振兴战略和古村落可持续发展趋势，AI建议如下权重配置：<br><br>
+                    <strong>环境(E)指标权重：</strong>空气质量30%，植被覆盖率45%，水质保护25%（重点提升植被覆盖率以促进生态旅游）<br>
+                    <strong>文化(S)指标权重：</strong>建筑完好度50%，非遗传承活力25%，民俗活动频次25%（强调建筑保护对文化遗产的重要性）<br>
+                    <strong>治理(G)指标权重：</strong>制度完善度40%，资金透明度35%，村民参与度25%（提升透明度和参与度，增强社区凝聚力）<br><br>
+                    该配置有助于在保护传统村落特色的同时，推动文旅融合与绿色经济发展。`;
+                } else {
+                    aiText = `根据您“${prompt}”的需求，AI分析后推荐如下权重：<br><br>
+                    <strong>环境(E)指标权重：</strong>空气质量35%，植被覆盖率40%，水质保护25%<br>
+                    <strong>文化(S)指标权重：</strong>建筑完好度45%，非遗传承活力30%，民俗活动频次25%<br>
+                    <strong>治理(G)指标权重：</strong>制度完善度50%，资金透明度30%，村民参与度20%<br><br>
+                    此配置平衡了古村落的生态保护、文化传承与治理效能。您可点击下方按钮应用此权重。`;
+                }
+                aiResponseDiv.innerHTML = `<div class="ai-suggestion">${aiText}</div>`;
+                aiResponseDiv.classList.remove('hidden');
+                pendingWeights = { e: e_weights, s: s_weights, g: g_weights };
+                aiConfirmWrapper.classList.remove('hidden');
+            }, 1500);
+        };
+        document.getElementById('aiConfirmBtn').onclick = () => {
+            if (pendingWeights) {
+                document.getElementById('ew1').value = pendingWeights.e[0];
+                document.getElementById('ew2').value = pendingWeights.e[1];
+                document.getElementById('ew3').value = pendingWeights.e[2];
+                document.getElementById('sw1').value = pendingWeights.s[0];
+                document.getElementById('sw2').value = pendingWeights.s[1];
+                document.getElementById('sw3').value = pendingWeights.s[2];
+                document.getElementById('gw1').value = pendingWeights.g[0];
+                document.getElementById('gw2').value = pendingWeights.g[1];
+                document.getElementById('gw3').value = pendingWeights.g[2];
+                ['ew1','ew2','ew3','sw1','sw2','sw3','gw1','gw2','gw3'].forEach(id => {
+                    document.getElementById(id+'Val').innerText = document.getElementById(id).value;
+                });
+                updateEvaluation();
+                aiModal.classList.add('hidden');
+            }
+        };
+        // 其他功能
+        function initCharts() { radarChart = echarts.init(document.getElementById('radarChart')); barChart = echarts.init(document.getElementById('barChart')); contribChart = echarts.init(document.getElementById('contributionChart')); updateEvaluation(); }
+        function bindWeightSliders() { ['ew1','ew2','ew3','sw1','sw2','sw3','gw1','gw2','gw3'].forEach(id => { const el = document.getElementById(id); el.addEventListener('input', function() { document.getElementById(id+'Val').innerText = this.value; updateEvaluation(); }); }); }
+        document.getElementById('simulateDataImport').onclick = () => { alert("✅ 已导入古村落调研数据集，共342条记录"); document.getElementById('importStatus').innerHTML = '<i class="fas fa-check-circle"></i> 数据导入完成'; setTimeout(()=>{document.getElementById('importStatus').innerHTML='';},2000); };
+        document.getElementById('doLoginBtn').onclick = () => { document.getElementById('loginModal').classList.add('hidden'); document.getElementById('mainApp').classList.remove('hidden'); initCharts(); bindWeightSliders(); };
+        document.getElementById('logoutBtn').onclick = () => location.reload();
+        document.getElementById('runEvaluationBtn').onclick = () => { updateEvaluation(); alert(`评估完成！综合得分: ${currentScores.total} 等级: ${currentScores.grade}`); };
+        function addReport() { 
+            const villageName = "黔派古村落";
+            reports.unshift({ id: Date.now(), name: `${villageName} ESG评估报告`, date: currentDateStr, score: currentScores.total, grade: currentScores.grade }); 
+            renderReportList();
+        }
+        function renderReportList() { const container = document.getElementById('reportList'); if(!container) return; if(reports.length===0) { container.innerHTML='<div class="text-center text-gray-400 py-8">暂无报告</div>'; return; } container.innerHTML = reports.map(r => `<div class="border rounded-xl p-4 flex justify-between items-center bg-gray-50"><div><i class="fas fa-file-pdf text-red-500 mr-2"></i><strong>${r.name}</strong><br><small>${r.date} | 得分 ${r.score} | 评级 ${r.grade}</small></div><div><button class="text-blue-600 hover:underline mr-3" onclick="alert('预览')">预览</button><button class="text-red-500 hover:underline" onclick="deleteReport(${r.id})">删除</button></div></div>`).join(''); }
+        window.deleteReport = (id) => { reports = reports.filter(r => r.id !== id); renderReportList(); };
+        document.getElementById('generateReportBtn').onclick = () => { updateEvaluation(); addReport(); alert("报告已生成并保存至报告中心"); };
+        document.getElementById('exportPdfBtn').onclick = async () => {
+            // 生成单页PDF报告，村落名称统一为“黔派古村落”
+            const villageName = "黔派古村落";
+            const reportHtml = `
+            <div style="padding:20px; font-family:SimSun; max-width:800px; margin:0 auto;">
+                <h1 style="color:#2d6a4f; border-bottom:2px solid #2d6a4f;">${villageName} 可持续发展(ESG)评估报告</h1>
+                <p><strong>报告周期：</strong>2025年4月18日 - 2026年4月18日 &nbsp;|&nbsp; <strong>发布日期：</strong>2026-04-18</p>
+                <div style="background:#f0fdf4; padding:15px; border-radius:12px; margin:15px 0;">
+                    <h2>一、综合评估结果</h2>
+                    <p><strong>ESG综合得分：</strong> ${currentScores.total} 分 &nbsp;|&nbsp; <strong>ESG评级：</strong> <span style="font-size:28px; font-weight:bold; color:#2d6a4f;">${currentScores.grade}</span></p>
+                    <p><strong>各维度得分：</strong> 环境(E) ${currentScores.E}分 | 文化(S) ${currentScores.S}分 | 治理(G) ${currentScores.G}分</p>
+                </div>
+                <h2>二、环境绩效(E)</h2>
+                <table style="width:100%; border-collapse:collapse; margin:10px 0;"><tr style="background:#f5f5f5;"><th style="border:1px solid #ddd; padding:8px;">指标</th><th style="border:1px solid #ddd; padding:8px;">得分</th><th style="border:1px solid #ddd; padding:8px;">表现</th></tr>
+                <tr><td style="border:1px solid #ddd; padding:8px;">空气质量</td><td style="border:1px solid #ddd; padding:8px;">89</td><td style="border:1px solid #ddd; padding:8px;">优良</td></tr>
+                <tr><td style="border:1px solid #ddd; padding:8px;">植被覆盖率</td><td style="border:1px solid #ddd; padding:8px;">89</td><td style="border:1px solid #ddd; padding:8px;">良好</td></tr>
+                <tr><td style="border:1px solid #ddd; padding:8px;">水质保护</td><td style="border:1px solid #ddd; padding:8px;">89</td><td style="border:1px solid #ddd; padding:8px;">优秀</td></tr>
+                </table>
+                <h2>三、文化绩效(S)</h2>
+                <table style="width:100%; border-collapse:collapse; margin:10px 0;"><tr style="background:#f5f5f5;"><th style="border:1px solid #ddd; padding:8px;">指标</th><th style="border:1px solid #ddd; padding:8px;">得分</th><th style="border:1px solid #ddd; padding:8px;">表现</th> </tr>
+                <tr><td style="border:1px solid #ddd; padding:8px;">建筑完好度</td><td style="border:1px solid #ddd; padding:8px;">85</td><td style="border:1px solid #ddd; padding:8px;">良好</td></tr>
+                <tr><td style="border:1px solid #ddd; padding:8px;">非遗传承活力</td><td style="border:1px solid #ddd; padding:8px;">85</td><td style="border:1px solid #ddd; padding:8px;">待加强</td></tr>
+                <tr><td style="border:1px solid #ddd; padding:8px;">民俗活动频次</td><td style="border:1px solid #ddd; padding:8px;">85</td><td style="border:1px solid #ddd; padding:8px;">需提升</td></tr>
+                </table>
+                <h2>四、治理绩效(G)</h2>
+                <table style="width:100%; border-collapse:collapse; margin:10px 0;"><tr style="background:#f5f5f5;"><th style="border:1px solid #ddd; padding:8px;">指标</th><th style="border:1px solid #ddd; padding:8px;">得分</th><th style="border:1px solid #ddd; padding:8px;">表现</th> </tr>
+                <tr><td style="border:1px solid #ddd; padding:8px;">制度完善度</td><td style="border:1px solid #ddd; padding:8px;">88</td><td style="border:1px solid #ddd; padding:8px;">良好</td></tr>
+                <tr><td style="border:1px solid #ddd; padding:8px;">资金透明度</td><td style="border:1px solid #ddd; padding:8px;">88</td><td style="border:1px solid #ddd; padding:8px;">待提升</td></tr>
+                <tr><td style="border:1px solid #ddd; padding:8px;">村民参与度</td><td style="border:1px solid #ddd; padding:8px;">88</td><td style="border:1px solid #ddd; padding:8px;">需加强</td></tr>
+                </table>
+                <h2>五、优化建议</h2>
+                <ul><li>加强非物质文化遗产数字化记录与传承工作</li><li>完善资金使用公示机制，提升治理透明度</li><li>组织更多民俗文化活动，增强村民参与感</li><li>推动绿色旅游发展，提升环境经济效益</li></ul>
+                <div style="text-align:center; margin-top:30px; color:#999; font-size:12px;">本报告依据GRI标准编制，数据来源于古村落实地调研、无人机航拍及物联网监测。<br>古村落ESG评估平台 生成 | 报告编号：VIL-ESG-${currentDateStr.replace(/-/g,'')}</div>
+            </div>`;
+            const tempDiv = document.createElement('div');
+            tempDiv.style.position = 'absolute';
+            tempDiv.style.left = '-9999px';
+            tempDiv.style.top = '0';
+            tempDiv.style.width = '800px';
+            tempDiv.style.background = 'white';
+            tempDiv.innerHTML = reportHtml;
+            document.body.appendChild(tempDiv);
+            try {
+                const canvas = await html2canvas(tempDiv, { scale: 2, backgroundColor: '#ffffff' });
+                const imgData = canvas.toDataURL('image/png');
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF('p', 'mm', 'a4');
+                const imgWidth = 210;
+                const pageHeight = 297;
+                const imgHeight = (canvas.height * imgWidth) / canvas.width;
+                if (imgHeight > pageHeight) {
+                    const scale = pageHeight / imgHeight;
+                    const newImgWidth = imgWidth * scale;
+                    const newImgHeight = pageHeight;
+                    const offsetX = (imgWidth - newImgWidth) / 2;
+                    pdf.addImage(imgData, 'PNG', offsetX, 0, newImgWidth, newImgHeight);
+                } else {
+                    pdf.addImage(imgData, 'PNG', 0, 0, imgWidth, imgHeight);
+                }
+                pdf.save(`${villageName}_ESG评估报告_${currentDateStr}.pdf`);
+                alert("PDF报告已生成并下载");
+            } catch (err) {
+                alert("PDF生成失败，请重试");
+            } finally {
+                document.body.removeChild(tempDiv);
+            }
+        };
+        // 文件上传
+        const fileInput = document.getElementById('fileInput');
+        document.getElementById('uploadAndCleanBtn').onclick = () => { if(fileInput.files.length) alert(`已上传 ${fileInput.files.length} 个文件`); else alert('请先选择文件'); };
+        fileInput.addEventListener('change', (e) => { document.getElementById('selectedFiles').innerHTML = e.target.files.length ? `已选择 ${e.target.files.length} 个文件` : ''; });
+        
+        // 无人机导入进度条（支持视频）
+        let droneImported = false;
+        let surveyImported = false;
+        const droneImportBtn = document.getElementById('droneImportBtn');
+        const droneFileInput = document.getElementById('droneUpload');
+        const droneStatusSpan = document.getElementById('droneStatus');
+        const droneProgressContainer = document.getElementById('droneProgressContainer');
+        const droneProgressFill = document.getElementById('droneProgressFill');
+        const surveyImportBtn = document.getElementById('surveyImportBtn');
+        const surveyFileInput = document.getElementById('surveyUpload');
+        const surveyStatusSpan = document.getElementById('surveyStatus');
+        const surveyProgressContainer = document.getElementById('surveyProgressContainer');
+        const surveyProgressFill = document.getElementById('surveyProgressFill');
+        const downloadContainer = document.getElementById('downloadDataBtnContainer');
+
+        function checkBothImportedAndShowButton() {
+            if (droneImported && surveyImported) {
+                downloadContainer.classList.remove('hidden');
+            }
+        }
+
+        droneImportBtn.onclick = () => droneFileInput.click();
+        droneFileInput.addEventListener('change', (e) => {
+            if(e.target.files.length) {
+                droneProgressContainer.classList.remove('hidden');
+                droneStatusSpan.innerHTML = '<i class="fas fa-spinner fa-pulse"></i> 导入中...';
+                let progress = 0;
+                const interval = setInterval(() => {
+                    progress += 10;
+                    droneProgressFill.style.width = progress + '%';
+                    if(progress >= 100) {
+                        clearInterval(interval);
+                        droneProgressFill.style.width = '100%';
+                        setTimeout(() => {
+                            droneStatusSpan.innerHTML = '<i class="fas fa-check text-green-600"></i> 导入成功';
+                            droneProgressContainer.classList.add('hidden');
+                            droneProgressFill.style.width = '0%';
+                            droneImported = true;
+                            checkBothImportedAndShowButton();
+                        }, 500);
+                    }
+                }, 200);
+            }
+        });
+
+        surveyImportBtn.onclick = () => surveyFileInput.click();
+        surveyFileInput.addEventListener('change', (e) => {
+            if(e.target.files.length) {
+                surveyProgressContainer.classList.remove('hidden');
+                surveyStatusSpan.innerHTML = '<i class="fas fa-spinner fa-pulse"></i> 导入中...';
+                let progress = 0;
+                const interval = setInterval(() => {
+                    progress += 10;
+                    surveyProgressFill.style.width = progress + '%';
+                    if(progress >= 100) {
+                        clearInterval(interval);
+                        surveyProgressFill.style.width = '100%';
+                        setTimeout(() => {
+                            surveyStatusSpan.innerHTML = '<i class="fas fa-check text-green-600"></i> 导入成功';
+                            surveyProgressContainer.classList.add('hidden');
+                            surveyProgressFill.style.width = '0%';
+                            surveyImported = true;
+                            checkBothImportedAndShowButton();
+                        }, 500);
+                    }
+                }, 200);
+            }
+        });
+
+        // =========================================================
+        // 【修改部分】直接输出用户指定的 CSV 表格数据
+        // =========================================================
+        function downloadData() {
+            const tableData = [
+                ["指标名称","平台预设权重","指标实测值","满分阈值","数据来源","统计时间","指标名称","平台预设权重","指标实测值","满分阈值","数据来源","监测时间","指标名称","平台预设权重","指标实测值","满分阈值","数据来源","统计时间"],
+                ["建筑完好度","0.45","明清古建筑完好率 92.4%，濒危建筑修缮完成率 100%","古建筑完好率≥90%","国家文物局古建筑普查数据、宏村文物保护所台账","2026-03-01","空气质量","0.35","优良天数占比 98.6%，PM2.5 年均值 22μg/m³","优良天数占比≥98%","黄山市生态环境局国控监测点实时数据","2025-01-01 至 2026-03-28","制度完善度","0.5","已建立《世界文化遗产保护管理办法》《古建筑修缮管理制度》《古水系保护条例》等 12 项专项制度，制度执行覆盖率 100%","专项制度≥10 项，执行率 100%","宏村景区管委会、宏村村委会制度文件","2026-03-01"],
+                ["非遗传承","0.3","村内有国家级非遗项目 2 项（徽州木雕、徽派民居营造技艺），省级非遗项目 3 项，非遗传承人 12 名，常态化传承课堂 8 个","非遗项目常态化传承覆盖率 100%","安徽省文旅厅非遗名录、黟县非遗保护中心数据","2026-03-01","植被覆盖率","0.4","村落及周边山体植被覆盖率 87.2%，核心区绿化覆盖率 42.3%","植被覆盖率≥85%","无人机航拍影像解译数据、林业部门普查数据","2026-03-01","资金透明度","0.3","遗产保护资金、景区运营资金年度审计公示率 100%，专项资金使用合规率 100%，公示渠道覆盖村内公告栏 + 线上平台","年度审计公示率 100%","黟县财政局、审计局公开数据","2025 年度"],
+                ["民俗活动","0.25","全年常态化开展徽州婚嫁、祠祭、花灯、楹联等民俗活动 24 场，村民参与率 78%，民俗文化展示覆盖率 100%","全年民俗活动≥12 场","宏村村委会、景区管委会活动台账","2025-01 至 2025-12","水质保护","0.25","月沼、南湖水体水质达《地表水环境质量标准》Ⅱ 类，古水系水体达标率 100%","水体水质≥Ⅱ 类","黟县生态环境分局月度水质监测数据","2026-01 至 2026-03","村民参与度","0.2","村落保护议事会村民代表占比 65%，年度村民议事会议召开 12 次，村民对遗产保护工作满意度 92.6%","村民满意度≥90%","第三方机构问卷调研、村委会议事台账","2026-03-01"]
+            ];
+
+            // 严格组装 CSV：每个字段加双引号，行之间用 \r\n 换行
+            const csvContent = tableData.map(row => 
+                row.map(cell => `"${cell.replace(/"/g, '""')}"`).join(',')
+            ).join('\r\n');
+
+            // 加上 \uFEFF BOM 头解决中文乱码
+            const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
+            const link = document.createElement("a");
+            const url = URL.createObjectURL(blob);
+            link.href = url;
+            link.setAttribute("download", "黔派古村落收集数据.csv");
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+        document.getElementById('downloadDataBtn').addEventListener('click', downloadData);
+        // Python编辑器模态框
+        const pyModal = document.getElementById('pythonModal');
+        document.getElementById('openPythonModalBtn').onclick = () => pyModal.classList.remove('hidden');
+        document.getElementById('closePythonModal').onclick = () => pyModal.classList.add('hidden');
+        // 导航切换（修复）
+        const panels = { dashboard:'dashboardPanel', data:'dataPanel', model:'modelPanel', report:'reportPanel' };
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.addEventListener('click', (e) => {
+                e.preventDefault();
+                const nav = item.getAttribute('data-nav');
+                for(let key in panels) {
+                    const panel = document.getElementById(panels[key]);
+                    if(panel) panel.classList.add('hidden');
+                }
+                const activePanel = document.getElementById(panels[nav]);
+                if(activePanel) activePanel.classList.remove('hidden');
+                document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('nav-active'));
+                item.classList.add('nav-active');
+                if(nav === 'dashboard') {
+                    setTimeout(() => {
+                        if(radarChart) radarChart.resize();
+                        if(barChart) barChart.resize();
+                        if(contribChart) contribChart.resize();
+                    }, 100);
+                }
+            });
+        });
+        document.querySelector('.nav-item[data-nav="dashboard"]').classList.add('nav-active');
+    </script>
+</body>
+</html>
